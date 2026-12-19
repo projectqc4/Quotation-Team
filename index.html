@@ -98,7 +98,7 @@
                 <input type="file" id="excelUploadTrailer" accept=".xlsx, .xls" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-purple-600 file:text-white hover:file:bg-purple-700 transition cursor-pointer bg-white border border-purple-200 rounded-lg shadow-sm">
             </div>
             <div class="w-full md:w-1/2 text-sm text-purple-600 flex flex-col justify-center">
-                <span><b>รูปแบบที่รองรับ:</b> คอลัมน์ A(จังหวัด) | B(อำเภอ) | C ถึง N (ราคา 12 ช่วงน้ำมัน)</span>
+                <span><b>รูปแบบที่รองรับ:</b> คอลัมน์ A(จ.) | B(อ.) | C-N (ราคา) หรือแยก Sheet ตามโรงงาน</span>
                 <div class="mt-2 flex items-center gap-3">
                     <span id="importStatusTrailer" class="text-sm font-medium">กำลังโหลดสถานะฐานข้อมูล...</span>
                     <button onclick="resetFreightDB('trailer')" id="btnResetDBTrailer" class="hidden bg-red-100 text-red-600 hover:bg-red-200 px-3 py-1 rounded text-xs font-bold transition shadow-sm border border-red-200">
@@ -140,7 +140,7 @@
                 <input type="file" id="excelUpload6Wheel" accept=".xlsx, .xls" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-orange-600 file:text-white hover:file:bg-orange-700 transition cursor-pointer bg-white border border-orange-200 rounded-lg shadow-sm">
             </div>
             <div class="w-full md:w-1/2 text-sm text-orange-600 flex flex-col justify-center">
-                <span><b>รูปแบบที่รองรับ:</b> แยกโรงงานตาม <b>ชื่อ Sheet</b> | คอลัมน์ A(จ.) | B(อ.) | C-N (ราคา)</span>
+                <span><b>รูปแบบที่รองรับ:</b> คอลัมน์ A(จ.) | B(อ.) | C-N (ราคา) หรือแยก Sheet ตามโรงงาน</span>
                 <div class="mt-2 flex items-center gap-3">
                     <span id="importStatus6Wheel" class="text-sm font-medium">กำลังโหลดสถานะฐานข้อมูล...</span>
                     <button onclick="resetFreightDB('6wheel')" id="btnResetDB6Wheel" class="hidden bg-red-100 text-red-600 hover:bg-red-200 px-3 py-1 rounded text-xs font-bold transition shadow-sm border border-red-200">
@@ -606,7 +606,7 @@ let cachedSales = new Set(["คุณสมชาย", "คุณวิชัย
 let cachedDealers = new Set(["โฮมโปร", "ไทวัสดุ", "เอสซีจี โฮมบุญถาวร", "ดูโฮม"]);
 let cachedProjects = new Set(["โครงการบ้านจัดสรร", "หมู่บ้านพฤกษา", "คอนโด แอชตัน", "โรงพยาบาล"]);
 
-// พิกัดบรรทุกสูงสุดรถเทรลเลอร์ (maxT) ตามมาตรฐานที่ปรับปรุงใหม่
+// พิกัดบรรทุกสูงสุดรถเทรลเลอร์ (maxT)
 const productData = [
     { id: 'b2_75', cat: 'Block G2', name: 'Block 20x60x7.5 G2', vol: 0.009, max6: 1200, max10: 2000, maxT: 4800, unit: 'ก้อน' },
     { id: 'b2_10', cat: 'Block G2', name: 'Block 20x60x10 G2', vol: 0.012, max6: 900, max10: 1500, maxT: 3600, unit: 'ก้อน' },
@@ -763,18 +763,12 @@ function initLocationAutocomplete() {
         THAILAND_LOCATIONS[prov].forEach(dist => registerLoc(prov, dist));
     });
 
-    Object.keys(trailerFreightDB).forEach(key => { 
-        const parts = key.split('_'); 
-        if (parts.length === 2) registerLoc(parts[0], parts[1]); 
-    });
-    Object.keys(tenWheelFreightDB).forEach(key => { 
-        const parts = key.split('_'); 
-        if (parts.length === 2) registerLoc(parts[0], parts[1]);
-        else if (parts.length === 3) registerLoc(parts[1], parts[2]);
-    });
-    Object.keys(sixWheelFreightDB).forEach(key => { 
-        const parts = key.split('_'); 
-        if (parts.length === 3) registerLoc(parts[1], parts[2]); 
+    [trailerFreightDB, tenWheelFreightDB, sixWheelFreightDB].forEach(db => {
+        Object.keys(db).forEach(key => { 
+            const parts = key.split('_'); 
+            if (parts.length === 2) registerLoc(parts[0], parts[1]); 
+            else if (parts.length === 3) registerLoc(parts[1], parts[2]);
+        });
     });
 }
 
@@ -851,7 +845,7 @@ function loadFreightDB() {
     const savedTrailerDB = localStorage.getItem('customFreightDB_v1');
     if (savedTrailerDB) {
         trailerFreightDB = JSON.parse(savedTrailerDB);
-        document.getElementById('importStatusTrailer').innerHTML = `<span class="text-green-600 font-bold">✅ ใช้ฐานข้อมูลที่นำเข้าเอง (${Object.keys(trailerFreightDB).length} พื้นที่)</span>`;
+        document.getElementById('importStatusTrailer').innerHTML = `<span class="text-green-600 font-bold">✅ ใช้ฐานข้อมูลที่นำเข้าเอง (${Object.keys(trailerFreightDB).length} รายการ)</span>`;
         document.getElementById('btnResetDBTrailer').classList.remove('hidden');
     } else {
         trailerFreightDB = JSON.parse(JSON.stringify(defaultTrailerFreightDB));
@@ -898,28 +892,46 @@ function getFuelPriceIndex(fuel) {
     if (fuel <= 55.00) return 8; if (fuel <= 58.00) return 9; if (fuel <= 61.00) return 10; return 11;
 }
 
+// นำเข้า Excel รถเทรลเลอร์ (รองรับหลาย Sheet ตามโรงงาน)
 document.getElementById('excelUploadTrailer').addEventListener('change', function(e) {
     const file = e.target.files[0]; if (!file) return;
     const reader = new FileReader();
     reader.onload = function(event) {
         try {
             const data = new Uint8Array(event.target.result); const workbook = XLSX.read(data, {type: 'array'});
-            const worksheet = workbook.Sheets[workbook.SheetNames[0]]; const jsonData = XLSX.utils.sheet_to_json(worksheet, {header: 1});
             let newDb = {}, count = 0;
-            jsonData.forEach(row => {
-                if(row.length >= 3 && row[0] && row[1]) {
-                    let prov = String(row[0]).replace(/^(จ\.|จังหวัด|จ)/, '').trim(), dist = String(row[1]).replace(/^(อ\.|อำเภอ|กิ่ง อ\.|กิ่ง|อ)/, '').trim();
-                    let prices = []; for(let i = 2; i <= 13; i++) prices.push(parseFloat(row[i]) || 0);
-                    if(prov && dist && prices[0] > 0) { newDb[`${prov}_${dist}`] = prices; count++; }
-                }
+            workbook.SheetNames.forEach(sheetName => {
+                const sheetTrim = sheetName.trim();
+                const worksheet = workbook.Sheets[sheetName];
+                const jsonData = XLSX.utils.sheet_to_json(worksheet, {header: 1});
+                jsonData.forEach(row => {
+                    if(row.length >= 3 && row[0] && row[1]) {
+                        let prov = String(row[0]).replace(/^(จ\.|จังหวัด|จ)/, '').trim(), dist = String(row[1]).replace(/^(อ\.|อำเภอ|กิ่ง อ\.|กิ่ง|อ)/, '').trim();
+                        let prices = []; for(let i = 2; i <= 13; i++) prices.push(parseFloat(row[i]) || 0);
+                        if(prov && dist && prices[0] > 0) {
+                            newDb[`${prov}_${dist}`] = prices;
+                            newDb[`${sheetTrim}_${prov}_${dist}`] = prices;
+                            count++;
+                        }
+                    }
+                });
             });
-            if (count > 0) { localStorage.setItem('customFreightDB_v1', JSON.stringify(newDb)); loadFreightDB(); alert(`นำเข้าสำเร็จ ${count} พื้นที่`); autoLookupFreight(); }
-            else { alert("ไม่พบข้อมูลที่ตรงกับรูปแบบ กรุณาตรวจสอบไฟล์ Excel"); }
-        } catch (error) { alert("มีปัญหาในการอ่านไฟล์ กรุณาตรวจสอบไฟล์อีกครั้ง"); }
+            if (count > 0) { 
+                localStorage.setItem('customFreightDB_v1', JSON.stringify(newDb)); 
+                loadFreightDB(); 
+                alert(`นำเข้ารถเทรลเลอร์สำเร็จ ${count} รายการ`); 
+                autoLookupFreight(); 
+            } else { 
+                alert("ไม่พบข้อมูลที่ตรงกับรูปแบบ กรุณาตรวจสอบไฟล์ Excel"); 
+            }
+        } catch (error) { 
+            alert("มีปัญหาในการอ่านไฟล์ กรุณาตรวจสอบไฟล์อีกครั้ง"); 
+        }
     };
     reader.readAsArrayBuffer(file);
 });
 
+// นำเข้า Excel รถ 10 ล้อ (รองรับหลาย Sheet ตามโรงงาน)
 document.getElementById('excelUpload10Wheel').addEventListener('change', function(e) {
     const file = e.target.files[0]; if (!file) return;
     const reader = new FileReader();
@@ -943,13 +955,22 @@ document.getElementById('excelUpload10Wheel').addEventListener('change', functio
                     }
                 });
             });
-            if (count > 0) { localStorage.setItem('customFreightDB_10w_v1', JSON.stringify(newDb)); loadFreightDB(); alert(`นำเข้ารถ 10 ล้อสำเร็จ ${count} รายการ`); autoLookupFreight(); }
-            else { alert("ไม่พบข้อมูลที่ตรงกับรูปแบบ กรุณาตรวจสอบไฟล์ Excel"); }
-        } catch (error) { alert("มีปัญหาในการอ่านไฟล์ กรุณาตรวจสอบไฟล์อีกครั้ง"); }
+            if (count > 0) { 
+                localStorage.setItem('customFreightDB_10w_v1', JSON.stringify(newDb)); 
+                loadFreightDB(); 
+                alert(`นำเข้ารถ 10 ล้อสำเร็จ ${count} รายการ`); 
+                autoLookupFreight(); 
+            } else { 
+                alert("ไม่พบข้อมูลที่ตรงกับรูปแบบ กรุณาตรวจสอบไฟล์ Excel"); 
+            }
+        } catch (error) { 
+            alert("มีปัญหาในการอ่านไฟล์ กรุณาตรวจสอบไฟล์อีกครั้ง"); 
+        }
     };
     reader.readAsArrayBuffer(file);
 });
 
+// นำเข้า Excel รถ 6 ล้อ (รองรับหลาย Sheet ตามโรงงาน)
 document.getElementById('excelUpload6Wheel').addEventListener('change', function(e) {
     const file = e.target.files[0]; if (!file) return;
     const reader = new FileReader();
@@ -958,21 +979,47 @@ document.getElementById('excelUpload6Wheel').addEventListener('change', function
             const data = new Uint8Array(event.target.result); const workbook = XLSX.read(data, {type: 'array'});
             let newDb = {}, count = 0;
             workbook.SheetNames.forEach(sheetName => {
-                const factory = sheetName.trim(), worksheet = workbook.Sheets[sheetName], jsonData = XLSX.utils.sheet_to_json(worksheet, {header: 1});
+                const sheetTrim = sheetName.trim();
+                const worksheet = workbook.Sheets[sheetName];
+                const jsonData = XLSX.utils.sheet_to_json(worksheet, {header: 1});
                 jsonData.forEach(row => {
                     if(row.length >= 3 && row[0] && row[1]) {
                         let prov = String(row[0]).replace(/^(จ\.|จังหวัด|จ)/, '').trim(), dist = String(row[1]).replace(/^(อ\.|อำเภอ|กิ่ง อ\.|กิ่ง|อ)/, '').trim();
                         let prices = []; for(let i = 2; i <= 13; i++) prices.push(parseFloat(row[i]) || 0);
-                        if(prov && dist && prices[0] > 0) { newDb[`${factory}_${prov}_${dist}`] = prices; count++; }
+                        if(prov && dist && prices[0] > 0) {
+                            newDb[`${prov}_${dist}`] = prices;
+                            newDb[`${sheetTrim}_${prov}_${dist}`] = prices;
+                            count++;
+                        }
                     }
                 });
             });
-            if (count > 0) { localStorage.setItem('customFreightDB_6w_v1', JSON.stringify(newDb)); loadFreightDB(); alert(`นำเข้าสำเร็จ ${count} รายการ`); autoLookupFreight(); }
-            else { alert("ไม่พบข้อมูลที่ตรงกับรูปแบบ หรือชื่อ Sheet อาจไม่ถูกต้อง"); }
-        } catch (error) { alert("มีปัญหาในการอ่านไฟล์ กรุณาตรวจสอบไฟล์อีกครั้ง"); }
+            if (count > 0) { 
+                localStorage.setItem('customFreightDB_6w_v1', JSON.stringify(newDb)); 
+                loadFreightDB(); 
+                alert(`นำเข้ารถ 6 ล้อสำเร็จ ${count} รายการ`); 
+                autoLookupFreight(); 
+            } else { 
+                alert("ไม่พบข้อมูลที่ตรงกับรูปแบบ กรุณาตรวจสอบไฟล์ Excel"); 
+            }
+        } catch (error) { 
+            alert("มีปัญหาในการอ่านไฟล์ กรุณาตรวจสอบไฟล์อีกครั้ง"); 
+        }
     };
     reader.readAsArrayBuffer(file);
 });
+
+function findFreightPriceInDB(db, factory, prov, dist, fuelIndex) {
+    let p = db[`${factory}_${prov}_${dist}`] || db[`${prov}_${dist}`];
+    if (!p && dist === 'เมือง') {
+        p = db[`${factory}_${prov}_เมือง${prov}`] || db[`${prov}_เมือง${prov}`];
+    }
+    if (p && p.length > 0) {
+        let idx = fuelIndex < p.length ? fuelIndex : (p.length - 1);
+        return p[idx] || p[0];
+    }
+    return null;
+}
 
 function autoLookupFreight() {
     const factory = document.getElementById('factory').value.trim();
@@ -987,23 +1034,14 @@ function autoLookupFreight() {
         let searchProv = provinceRaw.replace(/^(จ\.|จังหวัด|จ)/, '').trim();
         let searchDist = districtRaw.replace(/^(อ\.|อำเภอ|กิ่ง อ\.|กิ่ง|อ)/, '').trim();
 
-        let p6 = sixWheelFreightDB[factory + '_' + searchProv + '_' + searchDist] || (searchDist === 'เมือง' ? sixWheelFreightDB[factory + '_' + searchProv + '_เมือง' + searchProv] : null);
-        if (p6 && p6.length > 0) {
-            let idx = fuelIndex < p6.length ? fuelIndex : (p6.length - 1);
-            f6Input.value = p6[idx] || p6[0];
-        }
+        let val6 = findFreightPriceInDB(sixWheelFreightDB, factory, searchProv, searchDist, fuelIndex);
+        if (val6 !== null) f6Input.value = val6;
 
-        let p10 = tenWheelFreightDB[factory + '_' + searchProv + '_' + searchDist] || tenWheelFreightDB[searchProv + '_' + searchDist] || (searchDist === 'เมือง' ? (tenWheelFreightDB[searchProv + '_เมือง' + searchProv] || tenWheelFreightDB[factory + '_' + searchProv + '_เมือง' + searchProv]) : null);
-        if (p10 && p10.length > 0) {
-            let idx = fuelIndex < p10.length ? fuelIndex : (p10.length - 1);
-            f10Input.value = p10[idx] || p10[0];
-        }
+        let val10 = findFreightPriceInDB(tenWheelFreightDB, factory, searchProv, searchDist, fuelIndex);
+        if (val10 !== null) f10Input.value = val10;
 
-        let pT = trailerFreightDB[searchProv + '_' + searchDist] || (searchDist === 'เมือง' ? trailerFreightDB[searchProv + '_เมือง' + searchProv] : null);
-        if (pT && pT.length > 0) {
-            let idx = fuelIndex < pT.length ? fuelIndex : (pT.length - 1);
-            fTInput.value = pT[idx] || pT[0];
-        }
+        let valT = findFreightPriceInDB(trailerFreightDB, factory, searchProv, searchDist, fuelIndex);
+        if (valT !== null) fTInput.value = valT;
     }
 }
 
